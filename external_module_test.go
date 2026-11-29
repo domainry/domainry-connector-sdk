@@ -144,7 +144,13 @@ func Providers() (connector.ProviderSet, error) {
 	if err := os.WriteFile(filepath.Join(externalRoot, "connector.go"), source, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	command := exec.Command("go", "test", "./...")
+	command := exec.Command("go", "mod", "tidy")
+	command.Dir = externalRoot
+	command.Env = append(os.Environ(), "GOWORK=off")
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("external project cannot resolve connector dependencies: %v\n%s", err, output)
+	}
+	command = exec.Command("go", "test", "./...")
 	command.Dir = externalRoot
 	command.Env = append(os.Environ(), "GOWORK=off")
 	if output, err := command.CombinedOutput(); err != nil {

@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/domainry/domainry-foundation/telemetry"
 )
 
 var (
@@ -165,8 +167,34 @@ func (a *frozenAdapter) Descriptor() ProviderDescriptor {
 	return cloneProviderDescriptor(a.descriptor)
 }
 
-func (a *frozenAdapter) Call(ctx context.Context, request CallRequest) (CallResult, error) {
-	return a.delegate.Call(ctx, request)
+func (a *frozenAdapter) Call(ctx context.Context, request CallRequest) (result CallResult, err error) {
+	ctx, finish := telemetry.StartLibraryOperation(ctx, telemetry.LibraryConnectors, "call")
+	outcome := telemetry.LibraryOutcomeError
+	defer func() { finish(outcome) }()
+	result, err = a.delegate.Call(ctx, request)
+	outcome = connectorLibraryOutcome(err)
+	return result, err
+}
+
+func connectorLibraryOutcome(err error) string {
+	if err == nil {
+		return telemetry.LibraryOutcomeSuccess
+	}
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return telemetry.LibraryOutcomeTimeout
+	}
+	if code, ok := ProviderErrorCodeOf(err); ok && (strings.Contains(code, "rate_limit") || strings.Contains(code, "http_429")) {
+		return telemetry.LibraryOutcomeRateLimited
+	}
+	if classification, ok := ErrorClassificationOf(err); ok {
+		switch classification {
+		case ErrorRetryable:
+			return telemetry.LibraryOutcomeUnavailable
+		case ErrorUncertain:
+			return telemetry.LibraryOutcomeUncertain
+		}
+	}
+	return telemetry.LibraryOutcomeError
 }
 
 func freezeAdapter(provider Adapter, descriptor ProviderDescriptor) Adapter {
