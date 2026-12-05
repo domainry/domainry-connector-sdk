@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-const ContractSHA256 = "190b7a570ae747ea04ff16d77a8cde127b6cc5215dd68f4d951bd70bef40075e"
+const ContractSHA256 = "8c07a2970518520004a7dd72eefe107565cbe4ef4f55251018a61f83ccbedc65"
 
-const contractMaterial = `connector-contract-v24
+const contractMaterial = `connector-contract-v25
 PackagePath=github.com/domainry/domainry-connector-sdk
 CallOperation[Input,Output]{ConnectorKey,ProviderKey,Key,ContractSHA256,Reliability}
 EnqueueOperation[Input]{ConnectorKey,ProviderKey,Key,ContractSHA256,Reliability}

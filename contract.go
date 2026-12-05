@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const ContractVersion = "connector-contract-v24"
+const ContractVersion = "connector-contract-v25"
 
 type OperationMode string
 
@@ -21,7 +21,7 @@ const (
 // descriptor. Integration retains reference resolution and persistence ownership.
 type Connection struct {
 	Key          string            `json:"key"`
-	WorkspaceID  string            `json:"workspace_id,omitempty"`
+	TenantID     string            `json:"tenant_id,omitempty"`
 	ConnectorKey string            `json:"connector_key"`
 	ProviderKey  string            `json:"provider_key"`
 	Name         string            `json:"name,omitempty"`
@@ -39,7 +39,7 @@ type Principal struct {
 	OrgID           string `json:"org_id,omitempty"`
 	RequestID       string `json:"request_id,omitempty"`
 	CausationID     string `json:"causation_id,omitempty"`
-	WorkspaceID     string `json:"workspace_id,omitempty"`
+	TenantID        string `json:"tenant_id,omitempty"`
 	IsAuthenticated bool   `json:"is_authenticated,omitempty"`
 }
 
