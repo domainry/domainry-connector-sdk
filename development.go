@@ -49,6 +49,7 @@ func DevelopmentProjectionFromContext(ctx context.Context) (p DevelopmentProject
 // server query. Tokens are local to the process serving the offline application.
 type DevelopmentTarget struct {
 	Tenant, Actor, Connection, Object, Record, Label string
+	Fields                                           map[string]any `json:"fields,omitempty"`
 	Version, Expires                                 int64
 }
 
@@ -75,12 +76,33 @@ func ResolveDevelopmentTarget(token, tenant, actor, connection string) (Developm
 	var t DevelopmentTarget
 	if len(token) <= 4096 {
 		if raw, e := base64.RawURLEncoding.DecodeString(token); e == nil {
-			if body, e := targetCipher.Open(nil, nil, raw, nil); e == nil && json.Unmarshal(body, &t) == nil && tenant != "" && actor != "" && connection != "" && t.Tenant == tenant && t.Actor == actor && t.Connection == connection && t.Record != "" && t.Object != "" && t.Expires > time.Now().Unix() {
+			if body, e := targetCipher.Open(nil, nil, raw, nil); e == nil && json.Unmarshal(body, &t) == nil && validDevelopmentFields(t.Fields) && tenant != "" && actor != "" && connection != "" && t.Tenant == tenant && t.Actor == actor && t.Connection == connection && t.Record != "" && t.Object != "" && t.Expires > time.Now().Unix() {
 				return t, nil
 			}
 		}
 	}
 	return DevelopmentTarget{}, errors.New("invalid development target")
+}
+
+func validDevelopmentFields(fields map[string]any) bool {
+	if len(fields) > 64 {
+		return false
+	}
+	for key, value := range fields {
+		if key == "" || len(key) > 128 {
+			return false
+		}
+		switch value := value.(type) {
+		case string:
+			if len(value) > 1024 {
+				return false
+			}
+		case bool, int, int64, float64, json.Number:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // ExternalReference fits exact JSON integers and never exposes the business key.
