@@ -13,10 +13,10 @@ func TestDevelopmentBoundary(t *testing.T) {
 	if !ok || q.Fields["amount"] != float64(317) {
 		t.Fatal(q)
 	}
-	s := DevelopmentTarget{Tenant: "org", Actor: "admin", Connection: "one", Object: "order", Record: "rec_1"}
+	s := DevelopmentTarget{Tenant: "org", Actor: "admin", Connection: "one", Object: "order", Record: "rec_1", Fields: map[string]any{"amount": 317, "title": "Demo"}}
 	tok := s.Token()
 	v, e := ResolveDevelopmentTarget(tok, "org", "admin", "one")
-	if e != nil || v.ExternalReference() != s.ExternalReference() {
+	if e != nil || v.ExternalReference() != s.ExternalReference() || v.Fields["amount"] != float64(317) || v.Fields["title"] != "Demo" {
 		t.Fatal(e)
 	}
 	for _, a := range [][3]string{{"org", "admin", "two"}, {"org", "user", "one"}, {"other", "admin", "one"}} {
