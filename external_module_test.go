@@ -34,6 +34,7 @@ import (
  "github.com/domainry/domainry-connector-sdk/web"
 )
 
+var _ = connector.ProviderDescriptor.ValidateOperationInput
 var CalendarLookup = connector.CallOperation[calendar.EventsRequest, calendar.EventsPage]{ConnectorKey:"private", ProviderKey:"calendar", Key:calendar.EventsOperationKey, ContractSHA256:calendar.OperationSHA256(calendar.EventsOperationKey)}
 var _ = calendar.ResolveAvailability
 var CalendarCreate = connector.CallOperation[calendarwrite.CreateRequest, calendarwrite.Result]{ConnectorKey:"private", ProviderKey:"calendar", Key:calendarwrite.CreateOperationKey, ContractSHA256:calendarwrite.OperationSHA256(calendarwrite.CreateOperationKey)}

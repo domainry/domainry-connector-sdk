@@ -4,11 +4,26 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 )
 
+// ValidateOperationInput uses the bound provider's DTO without invoking the
+// operation or any transport. A serialized catalog cannot supply a decoder.
+func (d ProviderDescriptor) ValidateOperationInput(operation string, payload json.RawMessage) error {
+	typ := d.inputTypes[operation]
+	if typ == nil {
+		return fmt.Errorf("missing bound operation input type")
+	}
+	if err := decodeStrict(payload, reflect.New(typ).Interface()); err != nil {
+		return fmt.Errorf("invalid operation input")
+	}
+	return nil
+}
+
 type ProviderDescriptor struct {
+	inputTypes        map[string]reflect.Type
 	ConnectorKey      string                  `json:"connector_key"`
 	ProviderKey       string                  `json:"provider_key"`
 	ProviderRevision  string                  `json:"provider_revision"`
@@ -75,7 +90,7 @@ func NewProvider(schema ProviderSchema, operations ...BoundOperation) (Adapter, 
 	if err := schema.Validate(); err != nil {
 		return nil, err
 	}
-	descriptor := ProviderDescriptor{
+	descriptor := ProviderDescriptor{inputTypes: make(map[string]reflect.Type),
 		ConnectorKey: schema.ConnectorKey, ProviderKey: schema.ProviderKey, ProviderRevision: schema.ProviderRevision, StartupActivation: schema.StartupActivation,
 		ConfigFields: cloneConfigFields(schema.ConfigFields), SecretFields: cloneSecretFields(schema.SecretFields),
 		Operations: make([]OperationDescriptor, 0, len(operations)),
@@ -83,6 +98,7 @@ func NewProvider(schema ProviderSchema, operations ...BoundOperation) (Adapter, 
 	byKey := make(map[string]BoundOperation, len(operations))
 	for _, operation := range operations {
 		current := operation.Descriptor()
+		descriptor.inputTypes[current.Key] = operation.inputType
 		if current.ConnectorKey != descriptor.ConnectorKey || current.ProviderKey != descriptor.ProviderKey {
 			return nil, fmt.Errorf("connector operation %s belongs to %s/%s, not %s/%s", current.Key, current.ConnectorKey, current.ProviderKey, descriptor.ConnectorKey, descriptor.ProviderKey)
 		}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"reflect"
 	"regexp"
 	"strings"
 )
@@ -127,6 +128,7 @@ type DeliveryResult struct {
 type DeliveryHandler[I any] func(context.Context, TypedRequest[I]) (DeliveryResult, error)
 
 type BoundOperation struct {
+	inputType  reflect.Type
 	descriptor OperationDescriptor
 	invoke     func(context.Context, CallRequest) (CallResult, error)
 }
@@ -145,7 +147,7 @@ func bindTypedOperation[I any, O any](descriptor OperationDescriptor, handler fu
 	if handler == nil {
 		return BoundOperation{}, fmt.Errorf("connector operation %s handler is required", descriptor.Key)
 	}
-	return BoundOperation{descriptor: descriptor, invoke: func(ctx context.Context, request CallRequest) (CallResult, error) {
+	return BoundOperation{descriptor: descriptor, inputType: reflect.TypeFor[I](), invoke: func(ctx context.Context, request CallRequest) (CallResult, error) {
 		if err := validateInvocation(descriptor, request); err != nil {
 			return CallResult{}, err
 		}
@@ -192,7 +194,7 @@ func bindDeliveryOperation[I any](descriptor OperationDescriptor, handler Delive
 	if handler == nil {
 		return BoundOperation{}, fmt.Errorf("connector operation %s handler is required", descriptor.Key)
 	}
-	return BoundOperation{descriptor: descriptor, invoke: func(ctx context.Context, request CallRequest) (CallResult, error) {
+	return BoundOperation{descriptor: descriptor, inputType: reflect.TypeFor[I](), invoke: func(ctx context.Context, request CallRequest) (CallResult, error) {
 		if err := validateInvocation(descriptor, request); err != nil {
 			return CallResult{}, err
 		}

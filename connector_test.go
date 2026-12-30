@@ -565,7 +565,7 @@ func TestProviderRegistryPreservesOnlyCapabilitiesActuallyImplemented(t *testing
 }
 
 func TestContractIdentityIsStable(t *testing.T) {
-	if ContractVersion != "connector-contract-v25" {
+	if ContractVersion != "connector-contract-v26" {
 		t.Fatalf("connector contract version=%q", ContractVersion)
 	}
 	if actual := ComputedContractSHA256(); actual != ContractSHA256 {
@@ -787,5 +787,27 @@ func TestAdapterAndCallEnvelopeExposeTheStablePublicBoundary(t *testing.T) {
 	operation := reflect.TypeOf(OperationDescriptor{})
 	if _, exists := operation.FieldByName("Reliability"); !exists {
 		t.Fatal("OperationDescriptor is missing Reliability")
+	}
+}
+
+func TestBoundDecoderIsLocalAndDoesNotChangeIdentity(t *testing.T) {
+	d := memberProvider(t).Descriptor()
+	data, _ := json.Marshal(memberRequest{MemberID: "customer"})
+	if d.ValidateOperationInput(getMember.Key, data) != nil {
+		t.Fatal("valid DTO rejected")
+	}
+	for _, payload := range []string{`{"extra":1}`, `[]`, `{} {}`} {
+		if d.ValidateOperationInput(getMember.Key, []byte(payload)) == nil {
+			t.Fatal("accepted invalid DTO")
+		}
+	}
+	raw, _ := json.Marshal(d)
+	var clone ProviderDescriptor
+	if json.Unmarshal(raw, &clone) != nil || clone.ValidateOperationInput(getMember.Key, data) == nil {
+		t.Fatal("catalog supplied executable decoder")
+	}
+	again, _ := json.Marshal(clone)
+	if string(raw) != string(again) || clone.Operations[0].ContractSHA256 != getMemberContractSHA256 {
+		t.Fatal("wire identity changed")
 	}
 }

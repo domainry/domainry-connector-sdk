@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-const ContractSHA256 = "8c07a2970518520004a7dd72eefe107565cbe4ef4f55251018a61f83ccbedc65"
+const ContractSHA256 = "a4194a3a28e581d90bceb94a6bd43cda091132db13d45da4759321a2f772b468"
 
-const contractMaterial = `connector-contract-v25
+const contractMaterial = `connector-contract-v26
 PackagePath=github.com/domainry/domainry-connector-sdk
+ProviderDescriptor.ValidateOperationInput=BoundStrictDecoderWithoutTransport
 CallOperation[Input,Output]{ConnectorKey,ProviderKey,Key,ContractSHA256,Reliability}
 EnqueueOperation[Input]{ConnectorKey,ProviderKey,Key,ContractSHA256,Reliability}
 StartOperation[Input]{ConnectorKey,ProviderKey,Key,ContractSHA256,Reliability}
