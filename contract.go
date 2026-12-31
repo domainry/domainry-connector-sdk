@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const ContractVersion = "connector-contract-v26"
+const ContractVersion = "connector-contract-v27"
 
 type OperationMode string
 

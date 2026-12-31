@@ -25,6 +25,6 @@ license-check:
 	@grep -qx 'Copyright (c) 2026 Domainry' LICENSE
 
 vulnerability-check:
-	GOTOOLCHAIN=go1.26.6 go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+	GOTOOLCHAIN=go1.26.12 go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
 
 release-check: fmt-check test vet boundary license-check vulnerability-check

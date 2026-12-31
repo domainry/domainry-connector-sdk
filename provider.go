@@ -16,7 +16,7 @@ func (d ProviderDescriptor) ValidateOperationInput(operation string, payload jso
 	if typ == nil {
 		return fmt.Errorf("missing bound operation input type")
 	}
-	if err := decodeStrict(payload, reflect.New(typ).Interface()); err != nil {
+	if err := decodeOperationInput(payload, reflect.New(typ).Interface()); err != nil {
 		return fmt.Errorf("invalid operation input")
 	}
 	return nil

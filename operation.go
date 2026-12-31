@@ -1,6 +1,7 @@
 package connector
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -152,7 +153,7 @@ func bindTypedOperation[I any, O any](descriptor OperationDescriptor, handler fu
 			return CallResult{}, err
 		}
 		var input I
-		if err := decodeStrict(request.Payload, &input); err != nil {
+		if err := decodeOperationInput(request.Payload, &input); err != nil {
 			return CallResult{}, fmt.Errorf("decode connector operation %s input: %w", descriptor.Key, err)
 		}
 		result, err := handler(ctx, TypedRequest[I]{
@@ -199,7 +200,7 @@ func bindDeliveryOperation[I any](descriptor OperationDescriptor, handler Delive
 			return CallResult{}, err
 		}
 		var input I
-		if err := decodeStrict(request.Payload, &input); err != nil {
+		if err := decodeOperationInput(request.Payload, &input); err != nil {
 			return CallResult{}, fmt.Errorf("decode connector operation %s input: %w", descriptor.Key, err)
 		}
 		result, err := handler(ctx, TypedRequest[I]{
@@ -272,6 +273,17 @@ func validateInvocation(expected OperationDescriptor, request CallRequest) error
 		return fmt.Errorf("connector operation %s contract hash mismatch", expected.Key)
 	}
 	return nil
+}
+
+// JSON null decodes into a Go struct without an error. Operation callers
+// must supply a value, including {} for an empty query. Results retain their
+// own decoding rules since a successful response may legitimately be null.
+func decodeOperationInput(raw json.RawMessage, target any) error {
+	value := bytes.TrimSpace(raw)
+	if len(value) == 0 || bytes.Equal(value, []byte("null")) {
+		return errors.New("connector operation input is required")
+	}
+	return decodeStrict(raw, target)
 }
 
 func decodeStrict(raw json.RawMessage, target any) error {

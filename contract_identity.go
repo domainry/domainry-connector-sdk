@@ -7,11 +7,12 @@ import (
 	"strings"
 )
 
-const ContractSHA256 = "a4194a3a28e581d90bceb94a6bd43cda091132db13d45da4759321a2f772b468"
+const ContractSHA256 = "88c7c6158e78f9ceb6cb64368ee9f7ecafb87f2d794a61ecc80ca0d294221855"
 
-const contractMaterial = `connector-contract-v26
+const contractMaterial = `connector-contract-v27
 PackagePath=github.com/domainry/domainry-connector-sdk
 ProviderDescriptor.ValidateOperationInput=BoundStrictDecoderWithoutTransport
+OperationInput=RequireNonNullValueBeforeDispatch
 CallOperation[Input,Output]{ConnectorKey,ProviderKey,Key,ContractSHA256,Reliability}
 EnqueueOperation[Input]{ConnectorKey,ProviderKey,Key,ContractSHA256,Reliability}
 StartOperation[Input]{ConnectorKey,ProviderKey,Key,ContractSHA256,Reliability}
@@ -153,6 +154,7 @@ AdapterSecretUpdates=ProviderDescriptorSecretFieldsOnly
 
 func ComputedContractSHA256() string {
 	structs := []any{
+		DevelopmentTarget{}, DevelopmentProjection{},
 		Connection{}, OAuthAuthorizationRequest{}, OAuthCodeExchangeRequest{}, OAuthTokens{}, Principal{}, CallRequest{}, CallResult{}, ResourceHealthReport{}, TestConnectionRequest{}, TestConnectionResult{}, VerifyWebhookRequest{}, WebhookSecurityEvidence{}, WebhookExternalIdentity{}, WebhookDeliveryReceipt{}, VerifiedWebhook{}, ProviderError{}, IdempotencyContract{}, CompensationContract{}, ReliabilityContract{}, ReconcileRequest{}, ReconcileResult{}, BackgroundTaskDescriptor{}, BackgroundRequest{}, BackgroundEvent{}, BackgroundCommit{}, BackgroundProgress{}, BackgroundResult{}, StreamDescriptor{}, StreamRequest{}, StreamCheckpoint{},
 		DeliveryResult{}, OperationDescriptor{}, FieldLocalization{}, ConfigValidation{}, ConfigField{}, SecretField{}, ProviderSchema{}, ProviderDescriptor{}, ProviderSet{},
 		HTTPRequest{}, HTTPResponse{}, SQLRequest{}, SQLResult{}, SMTPRequest{}, SMTPResult{}, MQTTRequest{}, MQTTResult{}, WebSocketRequest{}, WebSocketMessage{}, FilesystemRequest{}, FilesystemResult{}, ProcessRequest{},

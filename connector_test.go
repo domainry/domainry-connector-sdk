@@ -565,7 +565,7 @@ func TestProviderRegistryPreservesOnlyCapabilitiesActuallyImplemented(t *testing
 }
 
 func TestContractIdentityIsStable(t *testing.T) {
-	if ContractVersion != "connector-contract-v26" {
+	if ContractVersion != "connector-contract-v27" {
 		t.Fatalf("connector contract version=%q", ContractVersion)
 	}
 	if actual := ComputedContractSHA256(); actual != ContractSHA256 {
@@ -809,5 +809,35 @@ func TestBoundDecoderIsLocalAndDoesNotChangeIdentity(t *testing.T) {
 	again, _ := json.Marshal(clone)
 	if string(raw) != string(again) || clone.Operations[0].ContractSHA256 != getMemberContractSHA256 {
 		t.Fatal("wire identity changed")
+	}
+}
+
+func TestOperationInputRequiresAValueBeforeDispatch(t *testing.T) {
+	enqueue := EnqueueOperation[memberRequest]{ConnectorKey: "member_center", ProviderKey: "acme", Key: "send_notice", ContractSHA256: sendNoticeContractSHA256, Reliability: writeReliability}
+	bound, err := BindEnqueueDelivery(enqueue, func(context.Context, TypedRequest[memberRequest]) (DeliveryResult, error) {
+		t.Fatal("invalid delivery reached handler")
+		return DeliveryResult{}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker, err := NewProvider(memberProviderSchema(), bound)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range []Adapter{memberProvider(t), worker} {
+		d := a.Descriptor()
+		op := d.Operations[0]
+		if e := d.ValidateOperationInput(op.Key, []byte("{}")); e != nil {
+			t.Fatal(e)
+		}
+		for _, raw := range []string{"", "  ", "null", " \nnull\t"} {
+			if e := d.ValidateOperationInput(op.Key, []byte(raw)); e == nil {
+				t.Fatal("descriptor accepted missing input", op.Key)
+			}
+			if _, e := a.Call(t.Context(), CallRequest{ConnectorKey: d.ConnectorKey, ProviderKey: d.ProviderKey, OperationKey: op.Key, Mode: op.Mode, ContractSHA256: op.ContractSHA256, Delivery: op.Mode != ModeCall, Payload: []byte(raw)}); e == nil || !strings.Contains(e.Error(), "input is required") {
+				t.Fatal(op.Key, e)
+			}
+		}
 	}
 }
